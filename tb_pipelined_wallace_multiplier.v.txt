@@ -1,0 +1,22 @@
+module wallace_reduction #(parameter N = 8) (
+    input [N*N-1:0] partial_products,
+    output [2*N-1:0] row1,
+    output [2*N-1:0] row2
+);
+    reg [2*N-1:0] sum;
+    integer i, j;
+    
+    always @(*) begin
+        sum = 0;
+        for (i = 0; i < N; i = i + 1) begin
+            for (j = 0; j < N; j = j + 1) begin
+                if (partial_products[i*N + j]) begin
+                    sum = sum + (1 << (i + j));
+                end
+            end
+        end
+    end
+    
+    assign row1 = sum;
+    assign row2 = 0;
+endmodule

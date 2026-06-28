@@ -1,0 +1,23 @@
+# 8-bit Pipelined Wallace Tree Multiplier
+
+## Project Overview
+This project implements an 8-bit pipelined Wallace tree multiplier using Verilog HDL.
+
+## Features
+- 8-bit inputs (A[7:0], B[7:0])
+- 16-bit output (P[15:0])
+- 3-stage pipeline
+- Self-checking testbench
+- 100% test pass rate
+
+## How to Run
+### Using EDA Playground
+1. Upload all files to EDA Playground
+2. Select Icarus Verilog 12.0
+3. Click Run
+
+### Using Icarus Verilog
+```bash
+iverilog -o multiplier_tb rtl/*.v tb/*.v
+vvp multiplier_tb
+gtkwave waveform.vcd

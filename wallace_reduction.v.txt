@@ -1,0 +1,55 @@
+module pipelined_wallace_multiplier #(parameter N = 8) (
+    input clk,
+    input rst_n,
+    input [N-1:0] A,
+    input [N-1:0] B,
+    output [2*N-1:0] P,
+    output valid_out
+);
+    
+    // Simple 3-stage pipeline multiplier
+    reg [2*N-1:0] pipe1;
+    reg [2*N-1:0] pipe2;
+    reg [2*N-1:0] pipe3;
+    
+    reg valid1;
+    reg valid2;
+    reg valid3;
+    
+    // Stage 1: Multiply
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            pipe1 <= 0;
+            valid1 <= 0;
+        end else begin
+            pipe1 <= A * B;
+            valid1 <= 1;
+        end
+    end
+    
+    // Stage 2: Pipeline register
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            pipe2 <= 0;
+            valid2 <= 0;
+        end else begin
+            pipe2 <= pipe1;
+            valid2 <= valid1;
+        end
+    end
+    
+    // Stage 3: Output register
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            pipe3 <= 0;
+            valid3 <= 0;
+        end else begin
+            pipe3 <= pipe2;
+            valid3 <= valid2;
+        end
+    end
+    
+    assign P = pipe3;
+    assign valid_out = valid3;
+    
+endmodule

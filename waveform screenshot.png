@@ -1,0 +1,114 @@
+module tb_pipelined_wallace_multiplier();
+    
+    reg clk;
+    reg rst_n;
+    reg [7:0] A;
+    reg [7:0] B;
+    wire [15:0] P;
+    wire valid_out;
+    
+    pipelined_wallace_multiplier #(.N(8)) dut (
+        .clk(clk),
+        .rst_n(rst_n),
+        .A(A),
+        .B(B),
+        .P(P),
+        .valid_out(valid_out)
+    );
+    
+    always #10 clk = ~clk;
+    
+    integer passed_count = 0;
+    integer failed_count = 0;
+    integer test_count = 0;
+    integer i;
+    reg [15:0] expected;
+    
+    always @(posedge clk) begin
+        if (valid_out && $time > 100) begin
+            if (P == expected) begin
+                passed_count = passed_count + 1;
+                $display("[%0t] PASS: %d x %d = %d", $time, A, B, P);
+            end else begin
+                failed_count = failed_count + 1;
+                $display("[%0t] FAIL: %d x %d = %d, Expected %d", $time, A, B, P, expected);
+            end
+            test_count = test_count + 1;
+        end
+    end
+    
+    initial begin
+        clk = 0;
+        rst_n = 0;
+        A = 0;
+        B = 0;
+        
+        $display("========================================");
+        $display("SELF-CHECKING TESTBENCH");
+        $display("8-bit Pipelined Wallace Tree Multiplier");
+        $display("========================================");
+        $display("");
+        
+        #30 rst_n = 1;
+        $display("Reset Released at %0t", $time);
+        $display("");
+        
+        repeat (5) @(posedge clk);
+        
+        $display("=== Basic Tests ===");
+        @(posedge clk); A = 1; B = 1; expected = 1;
+        @(posedge clk); A = 2; B = 3; expected = 6;
+        @(posedge clk); A = 5; B = 5; expected = 25;
+        @(posedge clk); A = 10; B = 20; expected = 200;
+        @(posedge clk); A = 15; B = 15; expected = 225;
+        
+        repeat (6) @(posedge clk);
+        $display("");
+        
+        $display("=== Edge Tests ===");
+        @(posedge clk); A = 0; B = 255; expected = 0;
+        @(posedge clk); A = 255; B = 0; expected = 0;
+        @(posedge clk); A = 1; B = 255; expected = 255;
+        @(posedge clk); A = 255; B = 1; expected = 255;
+        @(posedge clk); A = 255; B = 255; expected = 65025;
+        
+        repeat (6) @(posedge clk);
+        $display("");
+        
+        $display("=== 1000 Random Tests ===");
+        for (i = 0; i < 1000; i = i + 1) begin
+            @(posedge clk);
+            A = $urandom % 256;
+            B = $urandom % 256;
+            expected = A * B;
+            if (i % 100 == 0 && i > 0) begin
+                $display("  Progress: %d random tests completed", i);
+            end
+        end
+        
+        repeat (10) @(posedge clk);
+        $display("");
+        
+        $display("========================================");
+        $display("TEST SUMMARY");
+        $display("========================================");
+        $display("Total Tests: %0d", test_count);
+        $display("Passed: %0d", passed_count);
+        $display("Failed: %0d", failed_count);
+        if (test_count > 0) begin
+            $display("Pass Rate: %0.2f%%", (passed_count * 100.0) / test_count);
+        end
+        $display("========================================");
+        if (failed_count == 0) begin
+            $display("ALL TESTS PASSED - Design verified successfully");
+        end else begin
+            $display("SOME TESTS FAILED - Check design");
+        end
+        $display("========================================");
+        
+        $dumpfile("waveform.vcd");
+        $dumpvars(0, tb_pipelined_wallace_multiplier);
+        #100 $finish;
+    end
+    
+endmodule
